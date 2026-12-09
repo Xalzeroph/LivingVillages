@@ -1,5 +1,6 @@
 package io.github.xalzeroph.livingvillages.persistence;
 
+import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
@@ -55,6 +56,6 @@ public final class CheckpointCodec {
     }
 
     public static ScheduledCheckpoint load(Path source) throws IOException {
-        try (var input = Files.newInputStream(source)) { return read(input); }
+        try (var input = new BufferedInputStream(Files.newInputStream(source))) { return read(input); }
     }
 }

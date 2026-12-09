@@ -2,6 +2,8 @@ package io.github.xalzeroph.livingvillages.persistence;
 
 import io.github.xalzeroph.livingvillages.logistics.SettlementSnapshot;
 
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.channels.Channels;
@@ -23,7 +25,7 @@ public final class SnapshotStore {
     }
 
     public static SettlementSnapshot load(Path source) throws IOException {
-        try (var input = Files.newInputStream(source)) {
+        try (var input = new BufferedInputStream(Files.newInputStream(source))) {
             return SnapshotCodec.read(input);
         }
     }
@@ -34,7 +36,7 @@ public final class SnapshotStore {
         Path temporary = Files.createTempFile(target.getParent(), ".livingvillages-", ".tmp");
         try {
             try (var channel = FileChannel.open(temporary, StandardOpenOption.WRITE)) {
-                var output = Channels.newOutputStream(channel);
+                var output = new BufferedOutputStream(Channels.newOutputStream(channel));
                 writer.write(output);
                 output.flush();
                 channel.force(true);
