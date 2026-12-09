@@ -26,7 +26,16 @@ public final class TransportNetwork {
     }
 
     public Optional<Route> shortestRoute(String origin, String destination) {
-        if (!outgoing.containsKey(origin) || !outgoing.containsKey(destination)) return Optional.empty();
+        return Optional.ofNullable(shortestRoutes(origin, Set.of(destination)).get(destination));
+    }
+
+    /** Find reachable requested destinations with one shared shortest-path traversal. */
+    public Map<String, Route> shortestRoutes(String origin, Set<String> destinations) {
+        if (!outgoing.containsKey(origin) || destinations.isEmpty()) return Map.of();
+        var remaining = new HashSet<>(destinations);
+        remaining.retainAll(outgoing.keySet());
+        if (remaining.isEmpty()) return Map.of();
+        var routes = new HashMap<String, Route>();
         var distance = new HashMap<String, Long>();
         var predecessor = new HashMap<String, String>();
         var queue = new PriorityQueue<Visit>(Comparator.comparingLong(Visit::cost).thenComparing(Visit::location));
@@ -35,11 +44,12 @@ public final class TransportNetwork {
         while (!queue.isEmpty()) {
             var current = queue.remove();
             if (distance.get(current.location()) != current.cost()) continue;
-            if (current.location().equals(destination)) {
+            if (remaining.remove(current.location())) {
                 var path = new ArrayList<String>();
-                for (String node = destination; node != null; node = predecessor.get(node)) path.add(node);
+                for (String node = current.location(); node != null; node = predecessor.get(node)) path.add(node);
                 Collections.reverse(path);
-                return Optional.of(new Route(path, current.cost()));
+                routes.put(current.location(), new Route(path, current.cost()));
+                if (remaining.isEmpty()) break;
             }
             for (var edge : outgoing.get(current.location())) {
                 if (edge.cost() > Long.MAX_VALUE - current.cost()) continue;
@@ -52,6 +62,6 @@ public final class TransportNetwork {
                 }
             }
         }
-        return Optional.empty();
+        return Map.copyOf(routes);
     }
 }
