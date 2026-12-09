@@ -4,12 +4,18 @@ import java.math.BigInteger;
 import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.List;
 
 /** Sliding demand history on a monotonic, nonnegative simulation clock. */
 public final class DemandWindow {
-    private record Event(long tick, Map<String, Long> amounts) {}
+    public record Sample(long tick, Map<String, Long> amounts) {
+        public Sample { amounts = Map.copyOf(amounts); }
+    }
+    public record State(long windowTicks, long currentTick, List<Sample> samples) {
+        public State { samples = List.copyOf(samples); }
+    }
     private final long windowTicks;
-    private final ArrayDeque<Event> history = new ArrayDeque<>();
+    private final ArrayDeque<Sample> history = new ArrayDeque<>();
     private final Map<String, BigInteger> totals = new HashMap<>();
     private long currentTick;
 
@@ -40,9 +46,21 @@ public final class DemandWindow {
         });
         advance(tick);
         if (event.isEmpty()) return;
-        history.addLast(new Event(tick, event));
+        history.addLast(new Sample(tick, event));
         event.forEach((resource, amount) ->
                 totals.merge(resource, BigInteger.valueOf(amount), BigInteger::add));
+    }
+
+    /** Preserve active samples and the clock so expiry remains exact after restore. */
+    public State snapshot() {
+        return new State(windowTicks, currentTick, List.copyOf(history));
+    }
+
+    public static DemandWindow restore(State state) {
+        var window = new DemandWindow(state.windowTicks());
+        for (var sample : state.samples()) window.record(sample.tick(), sample.amounts());
+        window.advance(state.currentTick());
+        return window;
     }
 
     public Map<String, BigInteger> totals() {
