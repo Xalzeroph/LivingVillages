@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.LinkedList;
 import java.util.Map;
 
 /** Exact-term barter matching with deterministic host-provided order priorities. */
@@ -33,9 +34,9 @@ public final class BarterMarket {
         var priority = Comparator.comparingLong(Order::priority).reversed().thenComparing(Order::id);
         var sortedSells = new ArrayList<>(sells);
         sortedSells.sort(priority);
-        var groups = new HashMap<Terms, List<Remaining>>();
+        var groups = new HashMap<Terms, LinkedList<Remaining>>();
         for (var sell : sortedSells) {
-            if (sell.batches() > 0) groups.computeIfAbsent(Terms.of(sell.terms()), key -> new ArrayList<>())
+            if (sell.batches() > 0) groups.computeIfAbsent(Terms.of(sell.terms()), key -> new LinkedList<>())
                     .add(new Remaining(sell));
         }
         var sortedBuys = new ArrayList<>(buys);
