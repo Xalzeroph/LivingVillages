@@ -13,11 +13,22 @@ public final class StockAllocation {
 
     public static Map<String, Long> fair(long available, Map<String, Long> demands) {
         if (available < 0) throw new IllegalArgumentException("Negative supply");
+        long unallocated = available;
+        boolean sufficient = true;
         var ordered = new ArrayList<Demand>();
-        demands.forEach((id, amount) -> {
+        for (var entry : demands.entrySet()) {
+            long amount = entry.getValue();
             if (amount < 0) throw new IllegalArgumentException("Negative demand");
-            if (amount > 0) ordered.add(new Demand(id, amount));
-        });
+            if (amount == 0) continue;
+            ordered.add(new Demand(entry.getKey(), amount));
+            if (sufficient && amount <= unallocated) unallocated -= amount;
+            else sufficient = false;
+        }
+        if (sufficient) {
+            var complete = new HashMap<String, Long>();
+            for (var demand : ordered) complete.put(demand.id(), demand.amount());
+            return Map.copyOf(complete);
+        }
         ordered.sort(Comparator.comparingLong(Demand::amount).thenComparing(Demand::id));
         var allocation = new HashMap<String, Long>();
         int i = 0;
