@@ -21,6 +21,33 @@ public final class ConsumptionSchedule {
         rates = Map.copyOf(compiled);
     }
 
+    /** Detached exact state, including demand fractions not yet emitted. */
+    public record State(long periodTicks, Map<String, Long> unitsPerPeriod,
+                        Map<String, BigInteger> remainders) {
+        public State {
+            unitsPerPeriod = Map.copyOf(unitsPerPeriod);
+            remainders = Map.copyOf(remainders);
+        }
+    }
+
+    public State snapshot() {
+        var units = new HashMap<String, Long>();
+        rates.forEach((resource, rate) -> units.put(resource, rate.longValueExact()));
+        return new State(period.longValueExact(), units, remainders);
+    }
+
+    public static ConsumptionSchedule restore(State state) {
+        var schedule = new ConsumptionSchedule(state.unitsPerPeriod(), state.periodTicks());
+        state.remainders().forEach((resource, remainder) -> {
+            if (!schedule.rates.containsKey(resource) || remainder.signum() <= 0
+                    || remainder.compareTo(schedule.period) >= 0) {
+                throw new IllegalArgumentException("Invalid consumption remainder");
+            }
+            schedule.remainders.put(resource, remainder);
+        });
+        return schedule;
+    }
+
     /** Demand accrued during the elapsed interval, carrying fractional units forward. */
     public Map<String, BigInteger> advance(long elapsedTicks) {
         if (elapsedTicks < 0) throw new IllegalArgumentException("Negative elapsed time");
