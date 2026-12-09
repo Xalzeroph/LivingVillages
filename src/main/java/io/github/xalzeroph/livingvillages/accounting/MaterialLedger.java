@@ -35,22 +35,31 @@ public final class MaterialLedger {
     /** Exact totals directly from detached state, without reconstructing inventories. */
     public static Map<String, BigInteger> totals(SettlementSnapshot snapshot) {
         var total = new HashMap<String, BigInteger>();
-        snapshot.stocks().values().forEach(amounts -> add(total, amounts));
-        snapshot.shipments().forEach(shipment -> add(total, shipment.cargo()));
+        accumulateSnapshot(total, snapshot, 1);
         return Map.copyOf(total);
     }
 
     /** Material changes between two complete snapshots; zero changes are omitted. */
     public static Map<String, BigInteger> delta(SettlementSnapshot before, SettlementSnapshot after) {
-        var result = new HashMap<>(totals(after));
-        totals(before).forEach((resource, amount) ->
-                result.merge(resource, amount.negate(), BigInteger::add));
+        var result = new HashMap<String, BigInteger>();
+        accumulateSnapshot(result, after, 1);
+        accumulateSnapshot(result, before, -1);
         result.values().removeIf(amount -> amount.signum() == 0);
         return Map.copyOf(result);
     }
 
+    private static void accumulateSnapshot(Map<String, BigInteger> total,
+            SettlementSnapshot snapshot, long sign) {
+        snapshot.stocks().values().forEach(amounts -> add(total, amounts, sign));
+        snapshot.shipments().forEach(shipment -> add(total, shipment.cargo(), sign));
+    }
+
     private static void add(Map<String, BigInteger> total, Map<String, Long> amounts) {
-        amounts.forEach((resource, amount) -> accumulate(total, resource, amount));
+        add(total, amounts, 1);
+    }
+
+    private static void add(Map<String, BigInteger> total, Map<String, Long> amounts, long sign) {
+        amounts.forEach((resource, amount) -> accumulate(total, resource, sign * amount));
     }
 
     private static void accumulate(Map<String, BigInteger> total, String resource, long amount) {
