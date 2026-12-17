@@ -71,6 +71,23 @@ public final class SettlementRegistry extends SavedData {
         return true;
     }
 
+    public boolean move(String name, String dimension, BlockPos position) {
+        for (int index = 0; index < settlements.size(); index++) {
+            Settlement settlement = settlements.get(index);
+            if (settlement.name().equalsIgnoreCase(name)) {
+                settlements.set(index, new Settlement(
+                        settlement.name(),
+                        dimension,
+                        position.getX(),
+                        position.getY(),
+                        position.getZ()));
+                setDirty();
+                return true;
+            }
+        }
+        return false;
+    }
+
     public boolean rename(String currentName, String newName) {
         int currentIndex = -1;
         for (int index = 0; index < settlements.size(); index++) {

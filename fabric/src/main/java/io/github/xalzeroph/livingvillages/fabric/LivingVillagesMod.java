@@ -92,6 +92,7 @@ public final class LivingVillagesMod implements ModInitializer {
                                     return removed ? 1 : 0;
                                 })))
                 .then(settlementRenameCommand())
+                .then(settlementMoveCommand())
                 .then(settlementShowCommand())
                 .then(Commands.literal("list")
                         .executes(context -> {
@@ -106,6 +107,26 @@ public final class LivingVillagesMod implements ModInitializer {
                                     : "Registered settlements: " + settlements;
                             source.sendSuccess(() -> Component.literal(message), false);
                             return 1;
+                        }));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> settlementMoveCommand() {
+        return Commands.literal("move")
+                .then(Commands.argument("name", StringArgumentType.word())
+                        .executes(context -> {
+                            var source = context.getSource();
+                            var player = source.getPlayerOrException();
+                            String name = StringArgumentType.getString(context, "name");
+                            boolean moved = SettlementRegistry.get(source.getServer())
+                                    .move(
+                                            name,
+                                            player.level().dimension().identifier().toString(),
+                                            player.blockPosition());
+                            String message = moved
+                                    ? "Moved settlement " + name + " to your position."
+                                    : "No settlement with that name exists.";
+                            source.sendSuccess(() -> Component.literal(message), false);
+                            return moved ? 1 : 0;
                         }));
     }
 
