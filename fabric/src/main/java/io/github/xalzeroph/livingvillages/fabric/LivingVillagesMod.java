@@ -3,6 +3,7 @@ package io.github.xalzeroph.livingvillages.fabric;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import java.util.Set;
 import java.util.StringJoiner;
 import java.util.stream.Collectors;
 import net.fabricmc.api.ModInitializer;
@@ -14,6 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Relative;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -81,6 +83,7 @@ public final class LivingVillagesMod implements ModInitializer {
                 .then(settlementShowCommand())
                 .then(settlementCensusCommand())
                 .then(settlementNearbyCommand())
+                .then(settlementVisitCommand())
                 .then(Commands.literal("list")
                         .executes(context -> {
                             var source = context.getSource();
@@ -166,6 +169,48 @@ public final class LivingVillagesMod implements ModInitializer {
                                     : "Nearby settlements: " + matches;
                             source.sendSuccess(() -> Component.literal(message), false);
                             return count;
+                        }));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> settlementVisitCommand() {
+        return Commands.literal("visit")
+                .then(Commands.argument("name", StringArgumentType.word())
+                        .executes(context -> {
+                            var source = context.getSource();
+                            var player = source.getPlayerOrException();
+                            String name = StringArgumentType.getString(context, "name");
+                            var settlement = SettlementRegistry.get(source.getServer()).find(name);
+                            if (settlement.isEmpty()) {
+                                source.sendSuccess(
+                                        () -> Component.literal("No settlement with that name exists."),
+                                        false);
+                                return 0;
+                            }
+                            var anchor = settlement.get();
+                            ResourceKey<Level> dimension = ResourceKey.create(
+                                    Registries.DIMENSION,
+                                    Identifier.parse(anchor.dimension()));
+                            ServerLevel level = source.getServer().getLevel(dimension);
+                            if (level == null) {
+                                source.sendSuccess(
+                                        () -> Component.literal("The settlement dimension is unavailable."),
+                                        false);
+                                return 0;
+                            }
+                            boolean moved = player.teleportTo(
+                                    level,
+                                    anchor.x() + 0.5,
+                                    anchor.y(),
+                                    anchor.z() + 0.5,
+                                    Set.of(),
+                                    player.getYRot(),
+                                    player.getXRot(),
+                                    false);
+                            String message = moved
+                                    ? "Travelled to settlement " + anchor.name() + "."
+                                    : "Could not travel to settlement " + anchor.name() + ".";
+                            source.sendSuccess(() -> Component.literal(message), false);
+                            return moved ? 1 : 0;
                         }));
     }
 
