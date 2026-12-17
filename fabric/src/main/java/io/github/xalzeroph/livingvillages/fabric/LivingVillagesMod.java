@@ -78,6 +78,19 @@ public final class LivingVillagesMod implements ModInitializer {
                                     source.sendSuccess(() -> Component.literal(message), false);
                                     return created ? 1 : 0;
                                 })))
+                .then(Commands.literal("remove")
+                        .then(Commands.argument("name", StringArgumentType.word())
+                                .executes(context -> {
+                                    var source = context.getSource();
+                                    String name = StringArgumentType.getString(context, "name");
+                                    boolean removed = SettlementRegistry.get(source.getServer())
+                                            .unregister(name);
+                                    String message = removed
+                                            ? "Removed settlement " + name + "."
+                                            : "No settlement with that name exists.";
+                                    source.sendSuccess(() -> Component.literal(message), false);
+                                    return removed ? 1 : 0;
+                                })))
                 .then(Commands.literal("list")
                         .executes(context -> {
                             var source = context.getSource();

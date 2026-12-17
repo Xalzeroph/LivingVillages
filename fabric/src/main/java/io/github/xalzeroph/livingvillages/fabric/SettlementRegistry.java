@@ -7,7 +7,6 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
@@ -63,6 +62,15 @@ public final class SettlementRegistry extends SavedData {
                 position.getZ()));
         setDirty();
         return true;
+    }
+
+    public boolean unregister(String name) {
+        boolean removed = settlements.removeIf(
+                settlement -> settlement.name().equalsIgnoreCase(name));
+        if (removed) {
+            setDirty();
+        }
+        return removed;
     }
 
     public record Settlement(String name, String dimension, int x, int y, int z) {
