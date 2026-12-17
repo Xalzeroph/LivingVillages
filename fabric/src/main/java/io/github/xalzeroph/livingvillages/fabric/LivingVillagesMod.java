@@ -3,15 +3,19 @@ package io.github.xalzeroph.livingvillages.fabric;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import java.util.Map;
-import java.util.TreeMap;
 import java.util.stream.Collectors;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 
 public final class LivingVillagesMod implements ModInitializer {
     @Override
@@ -29,33 +33,13 @@ public final class LivingVillagesMod implements ModInitializer {
                             var source = context.getSource();
                             var player = source.getPlayerOrException();
                             int radius = IntegerArgumentType.getInteger(context, "radius");
-                            var villagers = source.getLevel().getEntitiesOfClass(
-                                    Villager.class,
+                            var result = PopulationCensus.scan(
+                                    source.getLevel(),
                                     player.getBoundingBox().inflate(radius));
-                            Map<String, Integer> professions = new TreeMap<>();
-                            int adults = 0;
-                            int children = 0;
-                            for (Villager villager : villagers) {
-                                if (villager.isBaby()) {
-                                    children++;
-                                } else {
-                                    adults++;
-                                }
-                                String profession = villager.getVillagerData().profession()
-                                        .unwrapKey()
-                                        .map(key -> key.identifier().toString())
-                                        .orElse("unregistered");
-                                professions.merge(profession, 1, Integer::sum);
-                            }
-                            String breakdown = professions.entrySet().stream()
-                                    .map(entry -> entry.getKey() + "=" + entry.getValue())
-                                    .collect(Collectors.joining(", "));
-                            String detail = breakdown.isEmpty() ? "none" : breakdown;
-                            String report = "Loaded villagers within " + radius + " blocks: "
-                                    + villagers.size() + " (adults: " + adults
-                                    + ", children: " + children + "; professions: " + detail + ")";
+                            String report = "Loaded villagers within " + radius
+                                    + " blocks: " + result.describe();
                             source.sendSuccess(() -> Component.literal(report), false);
-                            return villagers.size();
+                            return result.total();
                         }));
     }
 
@@ -94,6 +78,7 @@ public final class LivingVillagesMod implements ModInitializer {
                 .then(settlementRenameCommand())
                 .then(settlementMoveCommand())
                 .then(settlementShowCommand())
+                .then(settlementCensusCommand())
                 .then(Commands.literal("list")
                         .executes(context -> {
                             var source = context.getSource();
@@ -108,6 +93,44 @@ public final class LivingVillagesMod implements ModInitializer {
                             source.sendSuccess(() -> Component.literal(message), false);
                             return 1;
                         }));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> settlementCensusCommand() {
+        return Commands.literal("census")
+                .then(Commands.argument("name", StringArgumentType.word())
+                        .then(Commands.argument("radius", IntegerArgumentType.integer(1))
+                                .executes(context -> {
+                                    var source = context.getSource();
+                                    String name = StringArgumentType.getString(context, "name");
+                                    int radius = IntegerArgumentType.getInteger(context, "radius");
+                                    var settlement = SettlementRegistry.get(source.getServer()).find(name);
+                                    if (settlement.isEmpty()) {
+                                        source.sendSuccess(
+                                                () -> Component.literal("No settlement with that name exists."),
+                                                false);
+                                        return 0;
+                                    }
+                                    var anchor = settlement.get();
+                                    ResourceKey<Level> dimension = ResourceKey.create(
+                                            Registries.DIMENSION,
+                                            Identifier.parse(anchor.dimension()));
+                                    ServerLevel level = source.getServer().getLevel(dimension);
+                                    if (level == null) {
+                                        source.sendSuccess(
+                                                () -> Component.literal("The settlement dimension is unavailable."),
+                                                false);
+                                        return 0;
+                                    }
+                                    AABB bounds = new AABB(
+                                            anchor.x(), anchor.y(), anchor.z(),
+                                            anchor.x() + 1, anchor.y() + 1, anchor.z() + 1)
+                                            .inflate(radius);
+                                    var result = PopulationCensus.scan(level, bounds);
+                                    String report = "Census for " + anchor.name() + " within "
+                                            + radius + " blocks: " + result.describe();
+                                    source.sendSuccess(() -> Component.literal(report), false);
+                                    return result.total();
+                                })));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> settlementMoveCommand() {
