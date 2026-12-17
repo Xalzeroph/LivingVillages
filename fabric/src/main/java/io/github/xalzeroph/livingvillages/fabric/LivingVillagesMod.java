@@ -101,6 +101,7 @@ public final class LivingVillagesMod implements ModInitializer {
         SettlementStockCommands.register(command);
         SettlementBulkDepositCommands.register(command);
         SettlementStockTransferCommands.register(command);
+        SettlementStockBulkTransferCommands.register(command);
         SettlementHomeCommands.register(command);
         return command;
     }
