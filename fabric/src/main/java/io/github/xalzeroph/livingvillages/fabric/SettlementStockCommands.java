@@ -83,7 +83,7 @@ public final class SettlementStockCommands extends SavedData {
                             }
                             var items = stock(source.getServer(), settlement.get().name());
                             String report = items.isEmpty() ? "Settlement stock is empty."
-                                    : items.entrySet().stream().map(entry -> entry.getKey() + " × " + entry.getValue())
+                                    : items.entrySet().stream().sorted(Map.Entry.comparingByKey()).map(entry -> entry.getKey() + " × " + entry.getValue())
                                             .collect(java.util.stream.Collectors.joining(", "));
                             source.sendSuccess(() -> Component.literal(settlement.get().name() + " stock: " + report), false);
                             return items.size();
