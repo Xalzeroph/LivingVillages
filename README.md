@@ -30,7 +30,7 @@ The Fabric development server can be launched with:
 ./gradlew :fabric:runServer
 ```
 
-In a running world, `/livingvillages population <radius>` reports nearby villagers by age and profession. Register a settlement at your position with `/livingvillages settlement create <name>` list saved settlements with `/livingvillages settlement list`, and remove one with `/livingvillages settlement remove <name>`.
+In a running world, `/livingvillages population <radius>` reports nearby villagers by age and profession. Register a settlement at your position with `/livingvillages settlement create <name>` list saved settlements with `/livingvillages settlement list`, remove one with `/livingvillages settlement remove <name>`, and inspect one with `/livingvillages settlement show <name>`.
 
 ## Checkpoints
 
