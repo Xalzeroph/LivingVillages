@@ -91,6 +91,7 @@ public final class LivingVillagesMod implements ModInitializer {
                                     source.sendSuccess(() -> Component.literal(message), false);
                                     return removed ? 1 : 0;
                                 })))
+                .then(settlementRenameCommand())
                 .then(settlementShowCommand())
                 .then(Commands.literal("list")
                         .executes(context -> {
@@ -106,6 +107,24 @@ public final class LivingVillagesMod implements ModInitializer {
                             source.sendSuccess(() -> Component.literal(message), false);
                             return 1;
                         }));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> settlementRenameCommand() {
+        return Commands.literal("rename")
+                .then(Commands.argument("currentName", StringArgumentType.word())
+                        .then(Commands.argument("newName", StringArgumentType.word())
+                                .executes(context -> {
+                                    var source = context.getSource();
+                                    String currentName = StringArgumentType.getString(context, "currentName");
+                                    String newName = StringArgumentType.getString(context, "newName");
+                                    boolean renamed = SettlementRegistry.get(source.getServer())
+                                            .rename(currentName, newName);
+                                    String message = renamed
+                                            ? "Renamed settlement " + currentName + " to " + newName + "."
+                                            : "Settlement could not be renamed; check both names.";
+                                    source.sendSuccess(() -> Component.literal(message), false);
+                                    return renamed ? 1 : 0;
+                                })));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> settlementShowCommand() {
