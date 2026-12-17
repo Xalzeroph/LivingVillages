@@ -107,6 +107,7 @@ public final class LivingVillagesMod implements ModInitializer {
         SettlementNearestCommands.register(command);
         SettlementDistanceCommands.register(command);
         SettlementDimensionCommands.register(command);
+        SettlementSearchCommands.register(command);
         return command;
     }
 
