@@ -72,6 +72,7 @@ public final class LivingVillagesMod implements ModInitializer {
                                     String name = StringArgumentType.getString(context, "name");
                                     boolean removed = SettlementRegistry.get(source.getServer())
                                             .unregister(name);
+                            if (removed) SettlementHomeCommands.removeSettlement(source.getServer(), name);
                                     String message = removed
                                             ? "Removed settlement " + name + "."
                                             : "No settlement with that name exists.";
@@ -251,6 +252,7 @@ public final class LivingVillagesMod implements ModInitializer {
                                     String newName = StringArgumentType.getString(context, "newName");
                                     boolean renamed = SettlementRegistry.get(source.getServer())
                                             .rename(currentName, newName);
+                                    if (renamed) SettlementHomeCommands.renameSettlement(source.getServer(), currentName, newName);
                                     String message = renamed
                                             ? "Renamed settlement " + currentName + " to " + newName + "."
                                             : "Settlement could not be renamed; check both names.";

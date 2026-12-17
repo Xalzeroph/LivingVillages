@@ -38,6 +38,23 @@ public final class SettlementHomeCommands extends SavedData {
         return server.overworld().getDataStorage().computeIfAbsent(TYPE);
     }
 
+    public static void renameSettlement(MinecraftServer server, String currentName, String newName) {
+        SettlementHomeCommands data = get(server);
+        boolean changed = false;
+        for (var entry : data.homes.entrySet()) {
+            if (entry.getValue().equalsIgnoreCase(currentName)) {
+                entry.setValue(newName);
+                changed = true;
+            }
+        }
+        if (changed) data.setDirty();
+    }
+
+    public static void removeSettlement(MinecraftServer server, String name) {
+        SettlementHomeCommands data = get(server);
+        if (data.homes.values().removeIf(home -> home.equalsIgnoreCase(name))) data.setDirty();
+    }
+
     public static void register(com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> root) {
         root.then(Commands.literal("home")
                 .executes(context -> {
