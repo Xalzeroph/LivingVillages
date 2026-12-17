@@ -30,7 +30,7 @@ The Fabric development server can be launched with:
 ./gradlew :fabric:runServer
 ```
 
-In a running world, use `/livingvillages population <radius>` to count loaded native villagers within that distance of the player.
+In a running world, use `/livingvillages population <radius>` to count loaded native villagers within that distance of the player and show the profession breakdown.
 
 ## Checkpoints
 
