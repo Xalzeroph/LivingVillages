@@ -31,8 +31,7 @@ public final class SettlementStockOverviewCommands {
                     String inventory = totals.isEmpty() ? "empty"
                             : totals.entrySet().stream().map(entry -> entry.getKey() + " × " + entry.getValue())
                                     .collect(Collectors.joining(", "));
-                    String message = "Stored across " + settlements + " stocked settlements: "
-                            + units + " item units (" + inventory + ").";
+                    String message = "Stored across " + settlements + " stocked settlements: " + units + " item units (" + inventory + ").";
                     context.getSource().sendSuccess(() -> Component.literal(message), false);
                     return totals.size();
                 }));
@@ -78,10 +77,24 @@ public final class SettlementStockOverviewCommands {
                             String report = rows.isEmpty() ? "no settlement stores that item"
                                     : rows.stream().map(row -> row.name() + "=" + row.amount())
                                             .collect(Collectors.joining(", "));
-                            source.sendSuccess(() -> Component.literal("Settlement stock ranking for "
-                                    + item + ": " + report + "."), false);
+                            source.sendSuccess(() -> Component.literal(
+                                    "Settlement stock ranking for " + item + ": " + report + "."), false);
                             return rows.size();
                         })));
+        root.then(Commands.literal("stock-empty")
+                .executes(context -> {
+                    var server = context.getSource().getServer();
+                    var empty = SettlementRegistry.get(server).settlements().stream()
+                            .filter(settlement -> SettlementStockCommands.stock(server, settlement.name()).isEmpty())
+                            .map(SettlementRegistry.Settlement::name)
+                            .sorted(String.CASE_INSENSITIVE_ORDER)
+                            .toList();
+                    String report = empty.isEmpty() ? "every settlement has stored materials"
+                            : String.join(", ", empty);
+                    context.getSource().sendSuccess(
+                            () -> Component.literal("Settlements with empty stockpiles: " + report + "."), false);
+                    return empty.size();
+                }));
     }
 
     private record StockRow(String name, long amount) {}
