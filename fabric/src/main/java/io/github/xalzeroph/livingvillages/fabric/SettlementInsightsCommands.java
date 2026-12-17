@@ -3,6 +3,7 @@ package io.github.xalzeroph.livingvillages.fabric;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import java.util.ArrayList;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.registries.Registries;
@@ -29,22 +30,50 @@ public final class SettlementInsightsCommands {
                                         return 0;
                                     }
                                     var anchor = settlement.get();
-                                    ResourceKey<Level> dimension = ResourceKey.create(
-                                            Registries.DIMENSION, Identifier.parse(anchor.dimension()));
-                                    ServerLevel level = source.getServer().getLevel(dimension);
+                                    ServerLevel level = level(source, anchor.dimension());
                                     if (level == null) {
                                         source.sendSuccess(() -> Component.literal("The settlement dimension is unavailable."), false);
                                         return 0;
                                     }
                                     int radius = IntegerArgumentType.getInteger(context, "radius");
-                                    var census = PopulationCensus.scan(level, new AABB(
-                                            anchor.x(), anchor.y(), anchor.z(),
-                                            anchor.x() + 1, anchor.y() + 1, anchor.z() + 1).inflate(radius));
+                                    var census = PopulationCensus.scan(level, bounds(anchor.x(), anchor.y(), anchor.z(), radius));
                                     int stockKinds = SettlementStockCommands.stock(source.getServer(), anchor.name()).size();
-                                    String message = anchor.describe() + "; within " + radius + " blocks: "
-                                            + census.describe() + "; stored item types: " + stockKinds;
-                                    source.sendSuccess(() -> Component.literal(message), false);
+                                    source.sendSuccess(() -> Component.literal(anchor.describe() + "; within " + radius
+                                            + " blocks: " + census.describe() + "; stored item types: " + stockKinds), false);
                                     return census.total();
                                 }))));
+        root.then(Commands.literal("census-rank")
+                .then(Commands.argument("radius", IntegerArgumentType.integer(1))
+                        .executes(context -> {
+                            var source = context.getSource();
+                            int radius = IntegerArgumentType.getInteger(context, "radius");
+                            var rows = new ArrayList<CensusRow>();
+                            for (var settlement : SettlementRegistry.get(source.getServer()).settlements()) {
+                                ServerLevel level = level(source, settlement.dimension());
+                                if (level == null) continue;
+                                var census = PopulationCensus.scan(
+                                        level, bounds(settlement.x(), settlement.y(), settlement.z(), radius));
+                                rows.add(new CensusRow(settlement.name(), census.total()));
+                            }
+                            rows.sort(java.util.Comparator.comparingInt(CensusRow::population).reversed()
+                                    .thenComparing(CensusRow::name, String.CASE_INSENSITIVE_ORDER));
+                            String report = rows.isEmpty() ? "No settlements have an available dimension."
+                                    : rows.stream().map(row -> row.name() + "=" + row.population())
+                                            .collect(java.util.stream.Collectors.joining(", "));
+                            source.sendSuccess(() -> Component.literal(
+                                    "Settlement population ranking within " + radius + " blocks: " + report), false);
+                            return rows.size();
+                        })));
     }
+
+    private static ServerLevel level(CommandSourceStack source, String dimension) {
+        ResourceKey<Level> key = ResourceKey.create(Registries.DIMENSION, Identifier.parse(dimension));
+        return source.getServer().getLevel(key);
+    }
+
+    private static AABB bounds(int x, int y, int z, int radius) {
+        return new AABB(x, y, z, x + 1, y + 1, z + 1).inflate(radius);
+    }
+
+    private record CensusRow(String name, int population) {}
 }
