@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -45,6 +46,12 @@ public final class SettlementRegistry extends SavedData {
 
     public List<Settlement> settlements() {
         return List.copyOf(settlements);
+    }
+
+    public Optional<Settlement> find(String name) {
+        return settlements.stream()
+                .filter(settlement -> settlement.name().equalsIgnoreCase(name))
+                .findFirst();
     }
 
     public boolean register(String name, String dimension, BlockPos position) {

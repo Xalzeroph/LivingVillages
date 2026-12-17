@@ -91,6 +91,7 @@ public final class LivingVillagesMod implements ModInitializer {
                                     source.sendSuccess(() -> Component.literal(message), false);
                                     return removed ? 1 : 0;
                                 })))
+                .then(settlementShowCommand())
                 .then(Commands.literal("list")
                         .executes(context -> {
                             var source = context.getSource();
@@ -104,6 +105,21 @@ public final class LivingVillagesMod implements ModInitializer {
                                     : "Registered settlements: " + settlements;
                             source.sendSuccess(() -> Component.literal(message), false);
                             return 1;
+                        }));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> settlementShowCommand() {
+        return Commands.literal("show")
+                .then(Commands.argument("name", StringArgumentType.word())
+                        .executes(context -> {
+                            var source = context.getSource();
+                            String name = StringArgumentType.getString(context, "name");
+                            var settlement = SettlementRegistry.get(source.getServer()).find(name);
+                            String message = settlement
+                                    .map(SettlementRegistry.Settlement::describe)
+                                    .orElse("No settlement with that name exists.");
+                            source.sendSuccess(() -> Component.literal(message), false);
+                            return settlement.isPresent() ? 1 : 0;
                         }));
     }
 }
