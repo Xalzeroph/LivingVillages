@@ -118,6 +118,7 @@ public final class LivingVillagesMod implements ModInitializer {
         SettlementStockOverviewCommands.register(command);
         SettlementStockRankingCommands.register(command);
         SettlementStockThresholdCommands.register(command);
+        SettlementPopulationThresholdCommands.register(command);
         return command;
     }
 
