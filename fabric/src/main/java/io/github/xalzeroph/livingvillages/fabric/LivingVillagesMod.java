@@ -47,7 +47,7 @@ public final class LivingVillagesMod implements ModInitializer {
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> settlementCommand() {
-        return Commands.literal("settlement")
+        var command = Commands.literal("settlement")
                 .then(Commands.literal("create")
                         .then(Commands.argument("name", StringArgumentType.word())
                                 .executes(context -> {
@@ -98,6 +98,8 @@ public final class LivingVillagesMod implements ModInitializer {
                             source.sendSuccess(() -> Component.literal(message), false);
                             return 1;
                         }));
+        SettlementStockCommands.register(command);
+        return command;
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> settlementCensusCommand() {
