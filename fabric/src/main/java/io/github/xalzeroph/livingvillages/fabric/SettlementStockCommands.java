@@ -43,7 +43,7 @@ public final class SettlementStockCommands extends SavedData {
         return name.toLowerCase(java.util.Locale.ROOT);
     }
 
-    private static boolean deposit(MinecraftServer server, String settlement, String item, long amount) {
+    public static boolean deposit(MinecraftServer server, String settlement, String item, long amount) {
         SettlementStockCommands data = get(server);
         String settlementKey = key(settlement);
         Map<String, Long> items = data.stock.computeIfAbsent(settlementKey, ignored -> new HashMap<>());
@@ -54,7 +54,7 @@ public final class SettlementStockCommands extends SavedData {
         return true;
     }
 
-    private static int withdraw(MinecraftServer server, String settlement, String item, int requested) {
+    public static int withdraw(MinecraftServer server, String settlement, String item, int requested) {
         SettlementStockCommands data = get(server);
         Map<String, Long> items = data.stock.get(key(settlement));
         long available = items == null ? 0 : items.getOrDefault(item, 0L);
@@ -66,7 +66,7 @@ public final class SettlementStockCommands extends SavedData {
         return requested;
     }
 
-    private static Map<String, Long> stock(MinecraftServer server, String settlement) {
+    public static Map<String, Long> stock(MinecraftServer server, String settlement) {
         return Map.copyOf(get(server).stock.getOrDefault(key(settlement), Map.of()));
     }
 
