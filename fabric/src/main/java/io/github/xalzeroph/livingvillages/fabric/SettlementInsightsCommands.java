@@ -64,6 +64,34 @@ public final class SettlementInsightsCommands {
                                     "Settlement population ranking within " + radius + " blocks: " + report), false);
                             return rows.size();
                         })));
+        root.then(Commands.literal("census-total")
+                .then(Commands.argument("radius", IntegerArgumentType.integer(1))
+                        .executes(context -> {
+                            var source = context.getSource();
+                            int radius = IntegerArgumentType.getInteger(context, "radius");
+                            int settlements = 0;
+                            int total = 0;
+                            int adults = 0;
+                            int children = 0;
+                            for (var anchor : SettlementRegistry.get(source.getServer()).settlements()) {
+                                ServerLevel level = level(source, anchor.dimension());
+                                if (level == null) continue;
+                                var census = PopulationCensus.scan(
+                                        level, bounds(anchor.x(), anchor.y(), anchor.z(), radius));
+                                settlements++;
+                                total += census.total();
+                                adults += census.adults();
+                                children += census.children();
+                            }
+                            int finalSettlements = settlements;
+                            int finalTotal = total;
+                            int finalAdults = adults;
+                            int finalChildren = children;
+                            source.sendSuccess(() -> Component.literal("Across " + finalSettlements
+                                    + " settlements within " + radius + " blocks: " + finalTotal
+                                    + " villagers (adults: " + finalAdults + ", children: " + finalChildren + ")."), false);
+                            return total;
+                        })));
     }
 
     private static ServerLevel level(CommandSourceStack source, String dimension) {
