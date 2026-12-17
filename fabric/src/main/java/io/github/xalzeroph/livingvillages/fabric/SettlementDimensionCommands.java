@@ -2,6 +2,8 @@ package io.github.xalzeroph.livingvillages.fabric;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -26,5 +28,18 @@ public final class SettlementDimensionCommands {
                             source.sendSuccess(() -> Component.literal(message), false);
                             return matches.isEmpty() ? 0 : 1;
                         })));
+        root.then(Commands.literal("dimensions")
+                .executes(context -> {
+                    Map<String, Long> counts = new TreeMap<>();
+                    SettlementRegistry.get(context.getSource().getServer()).settlements()
+                            .forEach(settlement -> counts.merge(settlement.dimension(), 1L, Long::sum));
+                    String report = counts.isEmpty() ? "no settlements are registered"
+                            : counts.entrySet().stream()
+                                    .map(entry -> entry.getKey() + "=" + entry.getValue())
+                                    .collect(Collectors.joining(", "));
+                    context.getSource().sendSuccess(
+                            () -> Component.literal("Settlement counts by dimension: " + report + "."), false);
+                    return counts.size();
+                }));
     }
 }
