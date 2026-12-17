@@ -4,7 +4,6 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import java.util.Set;
-import java.util.StringJoiner;
 import java.util.stream.Collectors;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -158,25 +157,26 @@ public final class LivingVillagesMod implements ModInitializer {
                             long radiusSquared = (long) radius * radius;
                             String dimension = player.level().dimension().identifier().toString();
                             var origin = player.blockPosition();
-                            StringJoiner matches = new StringJoiner(", ");
-                            int count = 0;
+                            var matches = new java.util.ArrayList<java.util.Map.Entry<SettlementRegistry.Settlement, Double>>();
                             for (var settlement : SettlementRegistry.get(source.getServer()).settlements()) {
-                                if (!settlement.dimension().equals(dimension)) {
-                                    continue;
-                                }
+                                if (!settlement.dimension().equals(dimension)) continue;
                                 double dx = (double) settlement.x() - origin.getX();
                                 double dy = (double) settlement.y() - origin.getY();
                                 double dz = (double) settlement.z() - origin.getZ();
                                 double distanceSquared = dx * dx + dy * dy + dz * dz;
                                 if (distanceSquared <= radiusSquared) {
-                                    long distance = Math.round(Math.sqrt(distanceSquared));
-                                    matches.add(settlement.name() + " (" + distance + " blocks)");
-                                    count++;
+                                    matches.add(java.util.Map.entry(settlement, distanceSquared));
                                 }
                             }
-                            String message = count == 0
+                            matches.sort(java.util.Map.Entry.comparingByValue());
+                            String nearby = matches.stream()
+                                    .map(entry -> entry.getKey().name() + " ("
+                                            + Math.round(Math.sqrt(entry.getValue())) + " blocks)")
+                                    .collect(Collectors.joining(", "));
+                            String message = matches.isEmpty()
                                     ? "No settlements within " + radius + " blocks."
-                                    : "Nearby settlements: " + matches;
+                                    : "Nearby settlements: " + nearby;
+                            int count = matches.size();
                             source.sendSuccess(() -> Component.literal(message), false);
                             return count;
                         }));
