@@ -114,6 +114,7 @@ public final class LivingVillagesMod implements ModInitializer {
         SettlementCensusAllCommands.register(command);
         SettlementCensusComparisonCommands.register(command);
         SettlementSurveyCommands.register(command);
+        SettlementInsightsCommands.register(command);
         return command;
     }
 
