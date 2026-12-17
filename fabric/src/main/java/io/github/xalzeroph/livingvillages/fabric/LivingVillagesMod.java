@@ -3,6 +3,7 @@ package io.github.xalzeroph.livingvillages.fabric;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import java.util.StringJoiner;
 import java.util.stream.Collectors;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -79,6 +80,7 @@ public final class LivingVillagesMod implements ModInitializer {
                 .then(settlementMoveCommand())
                 .then(settlementShowCommand())
                 .then(settlementCensusCommand())
+                .then(settlementNearbyCommand())
                 .then(Commands.literal("list")
                         .executes(context -> {
                             var source = context.getSource();
@@ -131,6 +133,40 @@ public final class LivingVillagesMod implements ModInitializer {
                                     source.sendSuccess(() -> Component.literal(report), false);
                                     return result.total();
                                 })));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> settlementNearbyCommand() {
+        return Commands.literal("nearby")
+                .then(Commands.argument("radius", IntegerArgumentType.integer(0))
+                        .executes(context -> {
+                            var source = context.getSource();
+                            var player = source.getPlayerOrException();
+                            int radius = IntegerArgumentType.getInteger(context, "radius");
+                            long radiusSquared = (long) radius * radius;
+                            String dimension = player.level().dimension().identifier().toString();
+                            var origin = player.blockPosition();
+                            StringJoiner matches = new StringJoiner(", ");
+                            int count = 0;
+                            for (var settlement : SettlementRegistry.get(source.getServer()).settlements()) {
+                                if (!settlement.dimension().equals(dimension)) {
+                                    continue;
+                                }
+                                double dx = (double) settlement.x() - origin.getX();
+                                double dy = (double) settlement.y() - origin.getY();
+                                double dz = (double) settlement.z() - origin.getZ();
+                                double distanceSquared = dx * dx + dy * dy + dz * dz;
+                                if (distanceSquared <= radiusSquared) {
+                                    long distance = Math.round(Math.sqrt(distanceSquared));
+                                    matches.add(settlement.name() + " (" + distance + " blocks)");
+                                    count++;
+                                }
+                            }
+                            String message = count == 0
+                                    ? "No settlements within " + radius + " blocks."
+                                    : "Nearby settlements: " + matches;
+                            source.sendSuccess(() -> Component.literal(message), false);
+                            return count;
+                        }));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> settlementMoveCommand() {
